@@ -38,10 +38,9 @@ final class Conversation: ObservableObject {
     /// Just use OpenAI and make it a super reliable platform."). One vendor,
     /// one pipe, the ChatGPT-class voice he picked, semantic turn detection,
     /// the full persona + ~59 tools configured server-side in
-    /// realtime-session. The ElevenLabs branch below is retained as the
-    /// PARACHUTE: `engine` leaves .openai only via switchToElevenFallback
-    /// (two deaf OpenAI sessions inside 90s — tier 2 of the failover
-    /// ladder), and every fresh start() tries OpenAI first again.
+    /// realtime-session. The ElevenLabs branch below is dormant code: since
+    /// 2026-12-06 nothing switches `engine` away from .openai (the old
+    /// tier-2 parachute minted the retired engine and always failed).
     enum Engine: String { case eleven, openai }
     @Published private(set) var engine: Engine = .openai
     /// Set once a failover happened this session — prevents ping-ponging.
@@ -197,9 +196,10 @@ final class Conversation: ObservableObject {
     private var heardBeaconSent = false
     /// Timestamps of deaf-session convictions, pruned past 120s. ONE deaf
     /// session earns a fast same-vendor rebuild; a SECOND inside 90s means
-    /// the FRESH session was born deaf too — a vendor-side burst, where a
-    /// third identical mint would just keep eating his words. That is the
-    /// tier-2 trigger (switchToElevenFallback).
+    /// the FRESH session was born deaf too — a vendor-side burst. Since
+    /// 2026-12-06 that rebuilds on OpenAI again (never ElevenLabs), with the
+    /// backoff ladder from the third conviction on. Cleared on every fresh
+    /// start(), so a conviction can never pair across two sessions.
     private var recentDeafConvictions: [Date] = []
     /// Truncation bookkeeping (2026-08-12 root-cause finding #4): when local
     /// playback is flushed (barge-in, Stop, interruption), the server still
@@ -312,6 +312,11 @@ final class Conversation: ObservableObject {
     /// (function_call_arguments.done AND output_item.done), so a single
     /// missed event can never silently lose a tool call. This set dedupes.
     private var handledToolCalls = Set<String>()
+    /// Tool calls whose HTTP is still running. While one runs she is mid-turn
+    /// (the server owes no input event), so the deaf-session ledger must not
+    /// count loud audio as unheard speech (2026-12-06: a false conviction
+    /// fired 14 s after an estate tool call).
+    private var toolsRunning = 0
     /// The capture sample rate the CURRENT engine expects (OAI 24k; EL 16k).
     private var captureRate: Double = 24000
 
@@ -335,52 +340,15 @@ final class Conversation: ObservableObject {
         reconnectAttempts = 0
     }
 
-    /// TIER 2 of the voice-failover ladder — the OPPOSITE direction of
-    /// switchToBackupEngine. In burst windows ~25% of fresh OpenAI Realtime
-    /// sessions are born deaf (2026-08-13: the server never emits input
-    /// events while every audio send SUCCEEDS), and when the fresh session
-    /// of a tier-1 cutover is deaf too, a third identical mint would just
-    /// keep eating his words. Fall over to the dormant ElevenLabs engine
-    /// LIVE: connect() branches on `engine` for the mint URL and handle()
-    /// for the protocol, so flipping the flag + the wire rates + a graph
-    /// rebuild IS the whole switch. One-way for the session
-    /// (elFallbackActive); a fresh start() tries OpenAI first again.
-    private func switchToElevenFallback(_ why: String) {
-        // PARACHUTE RE-ARMED (Ido 2026-08-15, same evening it was retired:
-        // "sessions with me never ever die... I don't care how many backups
-        // and redundancies you need"). What changed to make this safe again:
-        // the server mint now enforces FRESH-BRAIN-OR-REFUSE — every deploy
-        // pushes the current persona+tools into the ElevenLabs agent and
-        // records its hash; a mint whose recorded brain differs from the
-        // deployed persona is refused (409). So this parachute can only ever
-        // open into a session that IS Scarlet; if the standby's brain were
-        // stale, connect() fails the mint in one round-trip and stops
-        // honestly — the stranger of 2026-08-15 is impossible by
-        // construction.
-        guard engine == .openai, !elFallbackActive else { return }
-        clientLog("el-fallback", why)
-        elFallbackActive = true
-        engine = .eleven
-        captureRate = 16000   // ElevenLabs listens at 16 kHz…
-        outputRate = 16000    // …and speaks it (initiation metadata corrects if not)
-        stopAudio()   // the graph rebuilds at the fallback engine's rates
-        transcript.append(.init(
-            text: "🎙 Voice engine unresponsive — switching to the backup voice for now.",
-            fromHer: true))
-        status = "Switching to the backup voice…"
-        // Same no-backoff logic as the deaf cutover itself: the NETWORK is
-        // fine (sends were succeeding), so the parachute opens NOW — and the
-        // unanswered-turn requeue inside scheduleReconnect carries his
-        // sentence onto the ElevenLabs session.
-        reconnectAttempts = 0
-        // serverHearsSpeech is OpenAI-socket state and that socket is dead —
-        // a leftover `true` (a speech_started whose stop never arrived) has
-        // no event stream to ever clear it on the ElevenLabs session, and it
-        // would block the recovery boundary check forever.
-        serverHearsSpeech = false
-        scheduleReconnect(reason: "el-fallback: " + why, immediate: true)
-        startOpenAIRecoveryProbe()
-    }
+    /// TIER 2 used to open an ElevenLabs "parachute" here (switchToElevenFallback).
+    /// ElevenLabs is retired (Ido 2026-08-11: "Dump 11 Labs. Just use
+    /// OpenAI") and its mint answers 410, so that rung was a guaranteed dead
+    /// end: three failed mints, then "Voice temporarily unavailable" (three
+    /// stops on 2026-12-06, dev note df2bab3a). Removed 2026-12-06: a repeat
+    /// deaf conviction now rebuilds on OpenAI again (convictDeafSessionIfNeeded),
+    /// and nothing in the app mints ElevenLabs any more. elFallbackActive can
+    /// no longer become true; the recovery probe below is unreachable and
+    /// kept only until the dormant ElevenLabs code is removed whole.
 
     /// The recovery probe: every 75s while the fallback carries a live
     /// session, POST the mint check — SAME base URL and SAME x-scarlet-token
@@ -862,9 +830,12 @@ final class Conversation: ObservableObject {
         // A fresh user-initiated session ALWAYS tries the primary engine
         // first: even if the last session ended on the ElevenLabs parachute,
         // the burst that convicted OpenAI has usually passed by the next
-        // start — and if it hasn't, the parachute just re-opens by itself
-        // (recentDeafConvictions deliberately survives, so a still-deaf
-        // vendor is convicted on the FIRST fresh failure, not two more).
+        // start. Convictions do NOT survive into a new session (2026-12-06:
+        // one from the previous session paired with one 66 s into the next
+        // and tripped the old tier 2).
+        recentDeafConvictions.removeAll()
+        loudSpeechSeconds = 0
+        toolsRunning = 0
         engine = .openai
         elFallbackActive = false
         cancelOpenAIRecoveryProbe()   // fresh start owns its own fallback period
@@ -1685,32 +1656,48 @@ final class Conversation: ObservableObject {
     /// OpenAI-only: the dormant ElevenLabs stream has no input_audio_buffer
     /// events, so the detector would convict every healthy eleven session.
     private func convictDeafSessionIfNeeded() {
-        guard engine == .openai, micOn, ws != nil,
+        guard engine == .openai, ws != nil, deafLedgerOpen,
               loudSpeechSeconds > 4,
+              // A just-built session has not had time to answer anything yet.
+              Date().timeIntervalSince(connectedAt) > 6,
               lastServerInputEventAt.map({ Date().timeIntervalSince($0) > 15 }) ?? true
         else { return }
         let loud = loudSpeechSeconds
         loudSpeechSeconds = 0
         clientLog("deaf-session",
                   "loud=\(String(format: "%.1f", loud))s level=\(String(format: "%.2f", inputLevel)) serverInput="
-                  + (lastServerInputEventAt.map { "\(Int(Date().timeIntervalSince($0)))s-ago" } ?? "never"))
+                  + (lastServerInputEventAt.map { "\(Int(Date().timeIntervalSince($0)))s-ago" } ?? "never")
+                  + " age=\(Int(Date().timeIntervalSince(connectedAt)))s")
         recentDeafConvictions.append(Date())
         recentDeafConvictions.removeAll { Date().timeIntervalSince($0) > 120 }
-        if recentDeafConvictions.filter({ Date().timeIntervalSince($0) < 90 }).count >= 2 {
-            // The REBUILT session was born deaf too — a vendor-side burst,
-            // where a third identical mint would just keep eating his words.
-            // Tier 2: open the ElevenLabs parachute.
-            switchToElevenFallback("2 deaf OpenAI sessions in 90s")
-        } else {
-            // Tier 1: the SESSION is deaf, not the network — every audio
-            // send is still succeeding — so the backoff ladder buys nothing
-            // and costs the very seconds the cutover budget is for. Reset
-            // the ladder and rebuild NOW; the unanswered-turn requeue inside
-            // scheduleReconnect still re-asks his sentence on the fresh
-            // session.
-            reconnectAttempts = 0
-            scheduleReconnect(reason: "deaf-session", immediate: true)
+        let burst = recentDeafConvictions.filter({ Date().timeIntervalSince($0) < 90 }).count
+        // The SESSION is deaf, not the network — every audio send is still
+        // succeeding — so the first rebuild skips the backoff and happens
+        // NOW; the unanswered-turn requeue inside scheduleReconnect re-asks
+        // his sentence on the fresh session. A repeat inside 90s (the
+        // rebuilt session deaf too) used to open the ElevenLabs parachute,
+        // which is retired and always failed into "Voice temporarily
+        // unavailable". Now it rebuilds on OpenAI again: immediately for the
+        // second, through the normal backoff ladder from the third on, so a
+        // vendor burst is ridden out instead of ending the session.
+        if burst >= 2 {
+            clientLog("deaf-burst", "\(burst) deaf convictions in 90s — rebuilding on OpenAI")
         }
+        if burst <= 2 { reconnectAttempts = 0 }
+        scheduleReconnect(reason: burst >= 2 ? "deaf-session-repeat" : "deaf-session",
+                          immediate: burst <= 2)
+    }
+
+    /// The deaf-session ledger may count loud audio as UNHEARD speech only
+    /// while the server owes us an input event: she is listening, the gate is
+    /// streaming, nothing of hers is playing or being generated, and no tool
+    /// is running. Loud audio in any other moment (her own answer, a tool
+    /// turn, a gated or connecting mic) is not evidence of a deaf server
+    /// (2026-12-06: one conviction fired mid-answer after an estate tool
+    /// call, 17 s after the server had heard him).
+    private var deafLedgerOpen: Bool {
+        micStreaming && state == .listening && !responseActive
+            && pendingBuffers == 0 && toolsRunning == 0
     }
 
     /// Send everything queued while the socket was down, exactly once, in order.
@@ -3057,8 +3044,10 @@ final class Conversation: ObservableObject {
     private func runToolOpenAI(name: String, callId: String, argsJSON: String) {
         let params = (try? JSONSerialization.jsonObject(with: Data(argsJSON.utf8))) as? [String: Any] ?? [:]
         preToolCues(name: name, params: params)
+        toolsRunning += 1
         Task {
             let out = await performTool(name: name, params: params)
+            toolsRunning = max(0, toolsRunning - 1)
             recentToolResults.append((Date(), name, String(out.prefix(300))))
             if recentToolResults.count > 5 { recentToolResults.removeFirst() }
             send(["type": "conversation.item.create",
@@ -3698,7 +3687,7 @@ final class Conversation: ObservableObject {
                 // normally acks within ~1s). Convict at the CROSSING, right
                 // here — the next 10s health tick is too late for the ~6-7s
                 // deaf-cutover budget; the tick stays only as the net.
-                if norm > 0.30 {
+                if norm > 0.30, self.deafLedgerOpen {
                     self.loudSpeechSeconds += frameDur
                     self.convictDeafSessionIfNeeded()
                 }
