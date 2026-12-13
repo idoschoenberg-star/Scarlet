@@ -290,36 +290,6 @@ struct EverythingView: View {
 /// phone: asking Scarlet.
 struct HomeSectionHost: View {
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("Home")
-                    .font(ScarletTheme.title)
-                    .foregroundStyle(ScarletTheme.text)
-                    .padding(.horizontal, 4)
-                ScarletCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Image(systemName: "house")
-                            .font(.system(size: 28, weight: .light))
-                            .foregroundStyle(ScarletTheme.gold)
-                        Text("Your homes arrive here next")
-                            .font(ScarletTheme.headline)
-                            .foregroundStyle(ScarletTheme.text)
-                        Text("Kfar Kisch first, then Tel Aviv: what's on now, your scenes, and every room, in the look of Scarlet Home on your Mac.")
-                            .font(ScarletTheme.body)
-                            .foregroundStyle(ScarletTheme.dim)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Button { ScarletNav.open(.talk) } label: {
-                    ScarletRow(icon: "waveform", title: "Ask Scarlet",
-                               detail: "Talk to her about the house")
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-        }
+        NavigationStack { HomeSection() }
     }
 }
