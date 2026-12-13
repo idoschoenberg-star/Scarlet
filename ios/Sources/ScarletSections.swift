@@ -26,7 +26,9 @@ enum ScarletSection: String, CaseIterable, Identifiable, Hashable {
     /// Everything else, in order of use; Settings last.
     static let rest: [ScarletSection] = [
         .inbox, .chats, .calendar, .library, .travel, .estate, .finance,
-        .shopping, .health, .desk, .journal, .active, .news, .music, .photos,
+        .shopping, .health, .desk, .journal, .active, .news, .music,
+        // .photos left the navigation 2026-12-13 (Ido: "photos that don't
+        // connect to anything"); the screen stays in code, unreachable.
     ]
 
     var title: String {

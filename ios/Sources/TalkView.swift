@@ -100,13 +100,8 @@ struct TalkView: View {
         // Dictate rides the ONE allowed .fullScreenCover next to the one
         // .sheet (Mac Catalyst single-sheet rule).
         .fullScreenCover(isPresented: $showDictate) { DictateView() }
-        // Auto-connect ONCE per app session: one press → talking.
-        .onAppear {
-            if convo.state == .idle && !convo.hasAutoStarted {
-                convo.hasAutoStarted = true
-                convo.start(token: TokenStore.token ?? "")
-            }
-        }
+        // No auto-connect (Ido 2026-12-13: she must not speak unasked).
+        // The mic, the orb or a typed line wakes her.
     }
 
     private func openDictate() {

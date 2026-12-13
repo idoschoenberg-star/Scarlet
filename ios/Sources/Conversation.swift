@@ -2091,9 +2091,13 @@ final class Conversation: ObservableObject {
             // showing she has a pulse"): only when HE opened the session
             // (start()), never on a self-heal reconnect — those stay
             // seamless. One short word, continuity-aware, then she waits.
+            // RETIRED 2026-12-13 (Ido: "this annoying thing of Scarlett
+            // speaking without me asking, just saying that she's here. I don't
+            // need that"). She now stays silent until he speaks or types; the
+            // flag is still consumed here because the resume path above reads
+            // it to tell a user reopen from a self-heal.
             if wantPresencePulse {
                 wantPresencePulse = false
-                sendUserMessage("[SYSTEM] Ido just opened the voice session himself. Give the PRESENCE PULSE: ONE short word/phrase in his language ('כן, עידו?' mid-thread, 'היי, עידו' fresh) and NOTHING else — never a recap of memory or the previous conversation; he lived it, and reciting it back is a bug.")
             }
             // Car / eyes-free: now that we're connected, re-check the live route.
             // forceAnnounce so a fresh OR rebuilt (amnesiac) socket is told about
