@@ -237,7 +237,7 @@ struct EverythingView: View {
     private var grid: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Everything")
+                Text("Streams")
                     .font(ScarletTheme.title)
                     .foregroundStyle(ScarletTheme.text)
                     .padding(.horizontal, 4)

@@ -13,7 +13,7 @@ import SwiftUI
 /// choice of 2026-12-13); on iPad and Mac they head the sidebar.
 enum ScarletSection: String, CaseIterable, Identifiable, Hashable {
     // The three places he lives in.
-    case talk, needs, home
+    case now, talk, people, home, needs
     // Everything else, most used first.
     case inbox, chats, calendar, library, travel, estate, finance, shopping,
          health, desk, journal, active, news, music, photos
@@ -22,10 +22,10 @@ enum ScarletSection: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
 
     /// The places that head the sidebar and own a tab on the phone.
-    static let primary: [ScarletSection] = [.talk, .needs, .home]
+    static let primary: [ScarletSection] = [.now, .talk, .people, .home]
     /// Everything else, in order of use; Settings last.
     static let rest: [ScarletSection] = [
-        .inbox, .chats, .calendar, .library, .travel, .estate, .finance,
+        .inbox, .needs, .chats, .calendar, .library, .travel, .estate, .finance,
         .shopping, .health, .desk, .journal, .active, .news, .music,
         // .photos left the navigation 2026-12-13 (Ido: "photos that don't
         // connect to anything"); the screen stays in code, unreachable.
@@ -33,8 +33,10 @@ enum ScarletSection: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
+        case .now: return "Now"
         case .talk: return "Scarlet"
-        case .needs: return "Needs me"
+        case .people: return "People"
+        case .needs: return "Drafts"
         case .home: return "Home"
         case .inbox: return "Mail"
         case .chats: return "Chats"
@@ -58,8 +60,10 @@ enum ScarletSection: String, CaseIterable, Identifiable, Hashable {
     /// One plain line under the tile: what is in there.
     var subtitle: String {
         switch self {
+        case .now: return "What needs you, ranked"
         case .talk: return "Talk, dictate or type"
-        case .needs: return "Drafts and asks waiting"
+        case .people: return "People and promises"
+        case .needs: return "Drafts you parked"
         case .home: return "Rooms, lights, music"
         case .inbox: return "Amwell email"
         case .chats: return "WhatsApp, Teams, iMessage, Gmail"
@@ -83,8 +87,10 @@ enum ScarletSection: String, CaseIterable, Identifiable, Hashable {
     /// Line-drawn symbols, like the Mac Home app's icons (never `.fill`).
     var icon: String {
         switch self {
+        case .now: return "scope"
         case .talk: return "waveform"
-        case .needs: return "tray"
+        case .people: return "person.2"
+        case .needs: return "doc.text"
         case .home: return "house"
         case .inbox: return "envelope"
         case .chats: return "bubble.left.and.bubble.right"
@@ -108,8 +114,10 @@ enum ScarletSection: String, CaseIterable, Identifiable, Hashable {
     /// ⌘ shortcut on a hardware keyboard (iPad, Mac), digits by use.
     var shortcutKey: KeyEquivalent {
         switch self {
-        case .talk: return "1"
-        case .needs: return "2"
+        case .now: return "1"
+        case .talk: return "2"
+        case .people: return "e"
+        case .needs: return "g"
         case .home: return "3"
         case .inbox: return "4"
         case .chats: return "5"
@@ -155,6 +163,10 @@ struct SectionContent: View {
 
     var body: some View {
         switch section {
+        case .now:
+            NowView(convo: convo)
+        case .people:
+            PeopleView()
         case .talk:
             TalkView(convo: convo)
         case .needs:

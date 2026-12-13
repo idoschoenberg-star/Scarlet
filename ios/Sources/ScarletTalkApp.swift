@@ -85,7 +85,10 @@ struct RootView: View {
     @ObservedObject private var counts = InboxCounts.shared
     /// Injected by ScarletTalkApp — the auth-expired path signs out through it.
     @EnvironmentObject private var session: AppSession
-    @State private var tab: Tab = .talk
+    @State private var tab: Tab = .now
+    /// The conversation, opened over the tabs from Now's command bar, a
+    /// "Handle with Scarlet" tap, Siri or the presence capsule.
+    @State private var talkOpen = false
     @State private var voiceDraftPresented = false
     /// The compose_draft tool arguments (recipient, instruction, channel) posted
     /// the instant Scarlet calls the tool — handed to the DraftView so the
@@ -126,12 +129,12 @@ struct RootView: View {
     /// Outlook focus must never overwrite the [FOCUS] of a pane he has open
     /// in the app itself (the iPad/Mac clobber bug).
     private var talkIsFrontmost: Bool {
-        hSize == .regular ? splitSection == "talk" : tab == .talk
+        hSize == .regular ? splitSection == "talk" : talkOpen
     }
     /// Restart key for the desk poll: changes whenever the frontmost screen
     /// (on the relevant axis for this width class) changes.
     private var deskPollKey: String {
-        hSize == .regular ? "r-" + splitSection : "c-" + String(describing: tab)
+        hSize == .regular ? "r-" + splitSection : "c-" + (talkOpen ? "talk" : String(describing: tab))
     }
     /// iPhone keeps the TabView; iPad/Mac (regular width) get the
     /// three-pane SplitShell — one codebase, presentation by surface.
@@ -140,7 +143,7 @@ struct RootView: View {
     /// The iPhone bottom bar (Ido's card choice of 2026-12-13): Scarlet,
     /// Needs me, Home, Everything. Every other place opens inside
     /// Everything (`everythingPick`), never behind iOS's "More" list.
-    enum Tab: Hashable { case talk, needs, home, everything }
+    enum Tab: Hashable { case now, streams, people, home }
     /// The place open inside the Everything tab (nil = the grid).
     @State private var everythingPick: ScarletSection?
     /// Drafts waiting on him: the Needs me badge.
@@ -180,7 +183,7 @@ struct RootView: View {
         // it, so it can never cover another screen's buttons. This shell
         // only answers the capsule's "take me to Talk" request.
         .onReceive(NotificationCenter.default.publisher(for: .scarletGoToTalk)) { _ in
-            tab = .talk
+            talkOpen = true
         }
         // "Hey Siri, Talk to Scarlet" (App Intent): wake the live conversation.
         // Warm launch (app already running) arrives here via the notification;
@@ -259,8 +262,8 @@ struct RootView: View {
         // a crash or an iOS kill mid-draft must NEVER lose Ido's work.
         // Badges refresh immediately too: stale counts on wake read as lies.
         .onChange(of: scenePhase) { _, phase in handleScenePhase(phase) }
-        .onChange(of: tab) { _, newTab in
-            if newTab == .talk { convo.setFocus(Self.talkFocus) }
+        .onChange(of: talkOpen) { _, open in
+            if open { convo.setFocus(Self.talkFocus) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .scarletShellSection)) { note in
             if let name = note.object as? String { splitSection = name }
@@ -280,28 +283,34 @@ struct RootView: View {
         .task(id: deskPollKey) { await runDeskFocusPoll() }
     }
 
-    /// The iPhone presentation: four places, nothing folded into "More".
+    /// The iPhone presentation (Ido's control tower, 2026-12-13): Now,
+    /// Streams, People, Home. The conversation opens over them from Now's
+    /// command bar (a full-screen cover; this view's sheet slot stays free).
     private var phoneTabs: some View {
         TabView(selection: $tab) {
-            TalkView(convo: convo)
+            NowView(convo: convo)
                 .scarletScreen()
-                .tabItem { Label("Scarlet", systemImage: "waveform") }
-                .tag(Tab.talk)
-            NeedsMeView(convo: convo)
+                .tabItem { Label("Now", systemImage: "scope") }
+                .tag(Tab.now)
+            EverythingView(convo: convo, pick: $everythingPick)
+                .tabItem { Label("Streams", systemImage: "tray.2") }
+                .tag(Tab.streams)
+            PeopleView()
                 .scarletScreen()
-                .tabItem { Label("Needs me", systemImage: "tray") }
-                .badge(needsMe.waitingCount)
-                .tag(Tab.needs)
+                .tabItem { Label("People", systemImage: "person.2") }
+                .tag(Tab.people)
             HomeSectionHost()
                 .scarletScreen()
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(Tab.home)
-            EverythingView(convo: convo, pick: $everythingPick)
-                .tabItem { Label("Everything", systemImage: "square.grid.2x2") }
-                .tag(Tab.everything)
         }
         .tint(ScarletTheme.gold)
-        // The Needs me badge is true from launch and on every return.
+        .fullScreenCover(isPresented: $talkOpen) {
+            TalkCover(convo: convo, close: { talkOpen = false })
+                .environmentObject(session)
+                .preferredColorScheme(.dark)
+        }
+        // Parked drafts count is read for Now's drafts row.
         .task { await NeedsMeModel.shared.refresh(force: true) }
         .onReceive(NotificationCenter.default.publisher(
             for: UIApplication.willEnterForegroundNotification)) { _ in
@@ -315,13 +324,15 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .scarletOpenSection)) { note in
             guard let raw = note.object as? String,
                   let s = ScarletSection(rawValue: raw) else { return }
+            talkOpen = false
             switch s {
-            case .talk: tab = .talk
-            case .needs: tab = .needs
+            case .talk: talkOpen = true
+            case .now: tab = .now
+            case .people: tab = .people
             case .home: tab = .home
             default:
                 everythingPick = s
-                tab = .everything
+                tab = .streams
             }
         }
     }
@@ -329,7 +340,7 @@ struct RootView: View {
     /// Wake the conversation from the "Talk to Scarlet" App Intent — switch to
     /// Talk and start a session if one isn't already live.
     private func startFromIntent() {
-        tab = .talk
+        talkOpen = true
         if convo.state == .idle {
             convo.hasAutoStarted = true
             convo.start(token: TokenStore.token ?? "")
@@ -348,7 +359,7 @@ struct RootView: View {
 
     private func handleAskAboutEmail(_ note: Notification) {
         guard let text = note.userInfo?["text"] as? String, !text.isEmpty else { return }
-        tab = .talk
+        talkOpen = true
         if convo.state == .idle {
             convo.hasAutoStarted = true
             convo.start(token: TokenStore.token ?? "")

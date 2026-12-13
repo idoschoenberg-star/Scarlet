@@ -33,7 +33,7 @@ struct SplitShell: View {
     /// the places in this same order with the same ⌘ keys.
     typealias ShellSection = ScarletSection
 
-    @State private var section: ScarletSection = .talk
+    @State private var section: ScarletSection = .now
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     /// Unified-inbox badge counts — same shared store as the phone's tab
     /// badges (RootView's backstop loop refreshes it above this shell), so
@@ -62,6 +62,9 @@ struct SplitShell: View {
             section = .talk
         }
         .onReceive(NotificationCenter.default.publisher(for: .scarletAskAboutEmail)) { _ in
+            section = .talk
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .scarletStartFromIntent)) { _ in
             section = .talk
         }
         .onReceive(NotificationCenter.default.publisher(for: .scarletOpenSection)) { note in
@@ -188,7 +191,7 @@ struct SplitShell: View {
         case .calendar:
             SectionContent(section: section, convo: convo)
                 .toolbar(.hidden, for: .navigationBar)
-        case .needs, .home:
+        case .now, .people, .needs, .home:
             SectionContent(section: section, convo: convo)
                 .scarletScreen()
                 .toolbar(.hidden, for: .navigationBar)
