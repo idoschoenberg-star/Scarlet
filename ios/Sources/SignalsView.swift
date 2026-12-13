@@ -334,7 +334,7 @@ struct SignalsListView: View {
     }
     @State private var activeSheet: ListSheet?
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     var body: some View {
         content
@@ -538,7 +538,7 @@ struct SignalsListView: View {
 struct SignalRow: View {
     let item: SignalItem
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -661,7 +661,7 @@ struct SignalReadView: View {
     /// In-app reading size (§5): default 17, A−/A+ steps to 19/21.
     @AppStorage("scarlet.readingSize") private var readingSize: Double = 17
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     private var isEmail: Bool {
         item.source == "outlook_mail" || item.source == "gmail"

@@ -145,10 +145,10 @@ struct WorkNowStrip: View {
     @ObservedObject private var model = WorkNowModel.shared
     @State private var expanded = false
 
-    private let scarlet = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarlet = ScarletTheme.gold
     /// Opaque, like the presence capsule: translucent fills over the
     /// transcript read as broken overlap.
-    private let surface = Color(red: 0.16, green: 0.055, blue: 0.085)
+    private let surface = ScarletTheme.panel
 
     var body: some View {
         // Nothing open: no view at all, so the screen's own spacing is

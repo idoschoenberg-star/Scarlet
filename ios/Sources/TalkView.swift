@@ -1,72 +1,40 @@
 import SwiftUI
 
-/// The one-pager: breathing orb, live transcript, Mic / Voice, big End button.
+/// The Scarlet place (redesign of 2026-12-13): black, white text, one gold
+/// accent, and ONE intake bar. Ido found getting things in "clunky": talk,
+/// dictate, type and attach lived in five round buttons, a top icon and a
+/// long-press. Now the bar at the bottom carries all four:
+///   + (attach: camera, photos, files)  |  "Ask Scarlet…" (type)  |  mic
+/// Tap the mic to talk, hold it to dictate, type and the mic becomes Send.
+/// While she is live a slim row above the bar holds mute, her voice,
+/// the speaker route and End.
 struct TalkView: View {
     @EnvironmentObject var session: AppSession
     @ObservedObject var convo: Conversation   // owned by RootView, survives tab switches
     @State private var showSettings = false
     @State private var showDictate = false
-    @State private var showType = false
     @State private var typed = ""
     @FocusState private var typeFocused: Bool
 
-    /// The orb yields space to the transcript while he's typing/dictating.
-    private var orbSize: CGFloat { typeFocused ? 110 : 200 }
-    /// The transcript compresses too, so the control row and End button stay
-    /// on screen above the keyboard — the dead-end fix's first belt.
-    private var transcriptMin: CGFloat { typeFocused ? 70 : 150 }
+    /// The orb yields space to the transcript while he's typing.
+    private var orbSize: CGFloat { typeFocused ? 56 : 104 }
+    private var live: Bool { convo.state != .idle }
 
     var body: some View {
-        VStack(spacing: 20) {
-            ZStack {
-                Text("SCARLET").font(.system(size: 22, weight: .thin)).tracking(9)
-                    .foregroundStyle(Color(red: 0.98, green: 0.92, blue: 0.92))
-                HStack {
-                    Image("ScarletMark")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 30, height: 30)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(.white.opacity(0.25), lineWidth: 1))
-                        .frame(width: 44, height: 44)
-                    Spacer()
-                    // Dictate mode (Ido 2026-08-28): uninterrupted dictation
-                    // with live transcription — the keyboard+Wispr replacement.
-                    // Also reachable by long-pressing the orb.
-                    Button {
-                        if convo.state != .idle { convo.end() }
-                        showDictate = true
-                    } label: {
-                        Image(systemName: "waveform.badge.mic")
-                            .font(.system(size: 18))
-                            .foregroundStyle(.white.opacity(0.65))
-                            .frame(width: 44, height: 44)
-                    }
-                    Button { showSettings = true } label: {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 18))
-                            .foregroundStyle(.white.opacity(0.65))
-                            .frame(width: 44, height: 44)
-                    }
-                }
-            }
-            .padding(.top, 8)
-            .workNowLifecycle()
+        VStack(spacing: 14) {
+            topBar
+                .workNowLifecycle()
 
-            // "Scarlet is working on": draws nothing while nothing is open,
-            // so the Talk screen is unchanged until she takes an order.
+            // "Scarlet is working on": draws nothing while nothing is open.
             WorkNowStrip()
 
-            // The orb shrinks the moment the keyboard is up, so her written
-            // reply always has room — the whole point of "answering silently".
             Orb(active: convo.state == .speaking,
                 userLevel: convo.micStreaming && convo.state == .listening
                     ? max(0, (convo.inputLevel - 0.14) / 0.86) : 0)
                 .frame(width: orbSize, height: orbSize)
                 .animation(.easeInOut(duration: 0.25), value: typeFocused)
-                // The orb IS the Scarlet button: tapping it while idle wakes
-                // her; tapping it while she SPEAKS cuts her off (urgent
-                // question beats a long story — Ido 2026-08-11).
+                // The orb is still the Scarlet button: tap wakes her when
+                // asleep and cuts her off while she speaks (Ido 2026-08-11).
                 .onTapGesture {
                     if convo.state == .idle {
                         convo.hasAutoStarted = true
@@ -75,172 +43,232 @@ struct TalkView: View {
                         convo.stopSpeaking()
                     }
                 }
-                // Long-press = Dictate mode: she stays silent, he speaks as
-                // long as he likes, the words land on screen for editing.
-                // Any live conversation ends first (one audio owner at a time
-                // — the double-tap crash rule).
-                .onLongPressGesture(minimumDuration: 0.5) {
-                    if convo.state != .idle { convo.end() }
-                    showDictate = true
-                }
+                .onLongPressGesture(minimumDuration: 0.5) { openDictate() }
+                .accessibilityLabel(live ? "Scarlet is live. Tap to interrupt her." : "Tap to talk to Scarlet")
 
-            // Wispr-Flow-style capture wave (Ido 2026-08-11): a strip of bars
-            // dancing with the REAL captured signal — motion is ground truth
-            // that his voice is being registered, silence is a FLAT line.
-            // Flat amber = mic muted; dimmed = reconnecting (not capturing).
-            if convo.state != .idle && !convo.chatMode {
+            // The live capture wave: motion is proof his voice is registered.
+            if live && !convo.chatMode {
                 VoiceWave(level: convo.inputLevel,
                           streaming: convo.micStreaming,
                           muted: !convo.micOn,
                           connecting: convo.state == .connecting)
             }
 
-            Text(convo.status).font(.callout).foregroundStyle(.secondary)
-                .frame(minHeight: 22)
+            Text(convo.status)
+                .font(ScarletTheme.caption)
+                .foregroundStyle(ScarletTheme.dim)
+                .frame(minHeight: 20)
 
-            // The mic she actually ended up on. Only appears when it is NOT
-            // the one he picked — a session quietly running off a different
-            // microphone is exactly the kind of surprise this app doesn't ship.
+            // The mic she actually ended up on, only when it is NOT his pick.
             if let note = convo.micFallbackNote {
                 Button { convo.micFallbackNote = nil } label: {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "mic.badge.xmark")
                         Text(note)
-                            .font(.footnote)
+                            .font(ScarletTheme.caption)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
-                        Image(systemName: "xmark").font(.caption2).foregroundStyle(.tertiary)
+                        Image(systemName: "xmark").font(.caption2).foregroundStyle(ScarletTheme.faint)
                     }
-                    .foregroundStyle(.orange)
-                    .padding(10)
-                    .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(ScarletTheme.warn)
+                    .padding(12)
+                    .background(ScarletTheme.warn.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, 4)
             }
 
-            // Her reply lives here — always a real, readable, scrollable area
-            // (never squeezed to nothing), and it takes any spare height so a
-            // silent answer is easy to read.
+            // Her reply: always a real, readable, scrollable area.
             Transcript(lines: convo.transcript)
-                .frame(minHeight: transcriptMin, maxHeight: .infinity)
+                .frame(minHeight: typeFocused ? 80 : 150, maxHeight: .infinity)
                 .layoutPriority(1)
-                // Second belt: tapping the transcript always lowers the keyboard.
                 .simultaneousGesture(TapGesture().onEnded { typeFocused = false })
 
-            if showType {
-                HStack(spacing: 8) {
-                    TextField("Type or dictate to Scarlet…", text: $typed, axis: .vertical)
-                        .lineLimit(1...4)
-                        .padding(10)
-                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
-                        .focused($typeFocused)
-                        .onSubmit { convo.sendText(typed); typed = "" }
-                        // Third belt — the guaranteed exit: a bar riding ON TOP
-                        // of the keyboard with Done plus live Mic/Voice toggles,
-                        // so muted-mic + muted-voice + open-keyboard can never
-                        // trap him again (the delete-and-reinstall dead end).
-                        .toolbar {
-                            ToolbarItemGroup(placement: .keyboard) {
-                                Button {
-                                    convo.toggleMic()
-                                } label: {
-                                    Image(systemName: convo.micOn ? "mic.fill" : "mic.slash.fill")
-                                }
-                                Button {
-                                    convo.toggleSpeaker()
-                                } label: {
-                                    Image(systemName: convo.speakerOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                                }
-                                Spacer()
-                                Button("Done") {
-                                    typeFocused = false   // the focus onChange runs endTyping
-                                    showType = false
-                                }
-                                .fontWeight(.semibold)
-                            }
-                        }
-                    Button {
-                        convo.sendText(typed); typed = ""
-                    } label: {
-                        Image(systemName: "arrow.up.circle.fill").font(.system(size: 30))
-                            .foregroundStyle(Color(red: 1, green: 0.35, blue: 0.42))
-                    }
-                }
-            }
+            if live { liveControls }
 
-            HStack(spacing: 16) {
-                RoundControl(icon: convo.micOn ? "mic.fill" : "mic.slash.fill",
-                             label: "Mic", off: !convo.micOn) { convo.toggleMic() }
-                RoundControl(icon: convo.speakerOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
-                             label: "Voice", off: !convo.speakerOn) { convo.toggleSpeaker() }
-                // Output ROUTE (earpiece ⇄ loudspeaker) — a different axis from
-                // "Voice" (whether she speaks at all); labelled so the two audio
-                // buttons don't read as duplicates.
-                RoundControl(icon: convo.loudspeaker ? "speaker.wave.3.fill" : "ear.fill",
-                             label: "Output", off: !convo.loudspeaker) { convo.toggleLoudspeaker() }
-                RoundControl(icon: showType ? "keyboard.chevron.compact.down" : "keyboard",
-                             label: "Type", off: showType) {
-                    showType.toggle()
-                    typeFocused = showType   // the focus onChange drives begin/endTyping
-                }
-                // Hand her a document or a photo — camera, library or Files;
-                // she acknowledges and analyzes it (Claude reads behind her).
-                AttachToScarletButton(convo: convo)
-            }
-
-            // ONE big button, two faces: Start when she's asleep, End when
-            // live. Ending never strands him — the same button (or the orb)
-            // brings her back. For long half-day sessions the Mic/Voice
-            // buttons above mute without ending; the session stays alive.
-            if convo.state == .idle {
-                Button {
-                    convo.hasAutoStarted = true
-                    convo.start(token: TokenStore.token ?? "")
-                } label: {
-                    Text("Start").font(.headline).frame(maxWidth: 340).padding(16)
-                        .background(Color(red: 1, green: 0.35, blue: 0.42),
-                                    in: RoundedRectangle(cornerRadius: 30))
-                        .foregroundStyle(.white)
-                }
-                .padding(.bottom, 2)
-            } else {
-                Button(role: .destructive) {
-                    convo.end()
-                } label: {
-                    Text("End").font(.headline).frame(maxWidth: 340).padding(16)
-                        .background(Color(red: 0.75, green: 0.15, blue: 0.23),
-                                    in: RoundedRectangle(cornerRadius: 30))
-                        .foregroundStyle(.white)
-                }
-                .padding(.bottom, 2)
-            }
+            intakeBar
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 18)
+        .padding(.bottom, 8)
         // ONE source of truth for the typing pause: every way the keyboard
-        // rises or falls flows through focus — the Type button, Done, tapping
-        // the transcript, AND the interactive swipe-dismiss, which used to
-        // bypass endTyping entirely and leak a mic pause (ears shut until the
-        // 90s watchdog expiry). Same pattern as DeskView/ChatsView.
+        // rises or falls flows through focus (the swipe-dismiss included).
         .onChange(of: typeFocused) { _, focused in
             if focused { convo.beginTyping() } else { convo.endTyping() }
         }
         .reportsModalPresence(showSettings || showDictate)
         .sheet(isPresented: $showSettings) { SettingsView().preferredColorScheme(.dark) }
         // Dictate rides the ONE allowed .fullScreenCover next to the one
-        // .sheet (Mac Catalyst single-sheet rule) — and full screen is right
-        // for it anyway: dictation is a mode, not a popover.
+        // .sheet (Mac Catalyst single-sheet rule).
         .fullScreenCover(isPresented: $showDictate) { DictateView() }
-        // Auto-connect ONCE per app session: one press → talking. Coming back
-        // from the Inbox tab must not restart (or end) a conversation — the
-        // End button is the only way to hang up.
+        // Auto-connect ONCE per app session: one press → talking.
         .onAppear {
             if convo.state == .idle && !convo.hasAutoStarted {
                 convo.hasAutoStarted = true
                 convo.start(token: TokenStore.token ?? "")
             }
         }
+    }
+
+    private func openDictate() {
+        // One audio owner at a time (the double-tap crash rule).
+        if convo.state != .idle { convo.end() }
+        typeFocused = false
+        showDictate = true
+    }
+
+    // MARK: Top bar
+
+    private var topBar: some View {
+        HStack(spacing: 0) {
+            Text("SCARLET")
+                .font(.system(size: 14, weight: .semibold))
+                .tracking(3.4)
+                .foregroundStyle(ScarletTheme.gold)
+            Spacer()
+            Button { showSettings = true } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 19, weight: .light))
+                    .foregroundStyle(ScarletTheme.dim)
+                    .frame(width: ScarletTheme.hit, height: ScarletTheme.hit)
+            }
+            .accessibilityLabel("Settings")
+        }
+        .padding(.top, 6)
+    }
+
+    // MARK: Live controls (only while she is live)
+
+    private var liveControls: some View {
+        HStack(spacing: 10) {
+            LiveToggle(icon: convo.micOn ? "mic" : "mic.slash",
+                       label: convo.micOn ? "Mic on" : "Muted",
+                       changed: !convo.micOn) { convo.toggleMic() }
+            LiveToggle(icon: convo.speakerOn ? "speaker.wave.2" : "speaker.slash",
+                       label: convo.speakerOn ? "Her voice" : "Silent",
+                       changed: !convo.speakerOn) { convo.toggleSpeaker() }
+            LiveToggle(icon: convo.loudspeaker ? "speaker.wave.3" : "ear",
+                       label: convo.loudspeaker ? "Speaker" : "Earpiece",
+                       changed: !convo.loudspeaker) { convo.toggleLoudspeaker() }
+            Spacer(minLength: 4)
+            Button { convo.end() } label: {
+                Text("End")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 22)
+                    .frame(height: ScarletTheme.hit)
+                    .background(Capsule().fill(ScarletTheme.bad.opacity(0.85)))
+            }
+            .accessibilityLabel("End the conversation")
+        }
+    }
+
+    // MARK: The one intake bar
+
+    private var hasText: Bool { !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var intakeBar: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            AttachToScarletButton(convo: convo, compact: true)
+
+            TextField("Ask Scarlet…", text: $typed, axis: .vertical)
+                .font(ScarletTheme.body)
+                .foregroundStyle(ScarletTheme.text)
+                .lineLimit(1...5)
+                .focused($typeFocused)
+                .submitLabel(.send)
+                .onSubmit(send)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
+                .frame(minHeight: 48)
+                .background(ScarletTheme.panel, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(typeFocused ? ScarletTheme.gold.opacity(0.5) : ScarletTheme.line, lineWidth: 1))
+                // The guaranteed exit above the keyboard: Done plus live
+                // Mic/Voice toggles, so muted mic + muted voice + open
+                // keyboard can never trap him (the reinstall dead end).
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Button { convo.toggleMic() } label: {
+                            Image(systemName: convo.micOn ? "mic" : "mic.slash")
+                        }
+                        Button { convo.toggleSpeaker() } label: {
+                            Image(systemName: convo.speakerOn ? "speaker.wave.2" : "speaker.slash")
+                        }
+                        Spacer()
+                        Button("Done") { typeFocused = false }
+                            .fontWeight(.semibold)
+                    }
+                }
+
+            primaryButton
+        }
+    }
+
+    /// Send when there is text; otherwise the mic: tap to talk (or, while
+    /// live, to mute and unmute), hold to dictate.
+    @ViewBuilder
+    private var primaryButton: some View {
+        if hasText {
+            Button(action: send) {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(ScarletTheme.bg)
+                    .frame(width: 48, height: 48)
+                    .background(Circle().fill(ScarletTheme.gold))
+            }
+            .accessibilityLabel("Send to Scarlet")
+        } else {
+            let muted = live && !convo.micOn
+            Image(systemName: muted ? "mic.slash" : "mic")
+                .font(.system(size: 21, weight: .medium))
+                .foregroundStyle(live ? ScarletTheme.bg : ScarletTheme.gold)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(live ? (muted ? ScarletTheme.warn : ScarletTheme.gold)
+                                               : ScarletTheme.goldDim))
+                .overlay(Circle().stroke(ScarletTheme.gold.opacity(live ? 0 : 0.5), lineWidth: 1))
+                .contentShape(Circle())
+                .onTapGesture {
+                    if convo.state == .idle {
+                        convo.hasAutoStarted = true
+                        convo.start(token: TokenStore.token ?? "")
+                    } else {
+                        convo.toggleMic()
+                    }
+                }
+                .onLongPressGesture(minimumDuration: 0.45) { openDictate() }
+                .accessibilityElement()
+                .accessibilityLabel(live ? (muted ? "Unmute" : "Mute") : "Talk to Scarlet")
+                .accessibilityHint("Hold to dictate")
+                .accessibilityAddTraits(.isButton)
+        }
+    }
+
+    private func send() {
+        guard hasText else { return }
+        convo.sendText(typed)
+        typed = ""
+    }
+}
+
+/// A small labelled toggle for the live row (mute, her voice, route).
+/// A changed state is tinted warm amber, never gold (gold means live).
+struct LiveToggle: View {
+    var icon: String, label: String, changed: Bool, action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: icon).font(.system(size: 17, weight: .light))
+                Text(label).font(.system(size: 11, weight: .medium)).lineLimit(1)
+            }
+            .frame(width: 66, height: ScarletTheme.hit + 6)
+            .foregroundStyle(changed ? ScarletTheme.warn : ScarletTheme.text.opacity(0.85))
+            .background(changed ? ScarletTheme.warn.opacity(0.14) : ScarletTheme.panel,
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(changed ? ScarletTheme.warn.opacity(0.5) : ScarletTheme.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 
@@ -256,10 +284,11 @@ struct Orb: View {
     var body: some View {
         let lift = CGFloat(min(1, max(0, userLevel)))
         Circle()
-            .fill(RadialGradient(colors: [Color(red: 1, green: 0.3, blue: 0.41),
-                                          Color(red: 0.27, green: 0.03, blue: 0.10)],
-                                 center: .init(x: 0.35, y: 0.3), startRadius: 8, endRadius: 160))
-            .shadow(color: Color(red: 1, green: 0.3, blue: 0.41)
+            .fill(RadialGradient(colors: [ScarletTheme.gold2,
+                                          ScarletTheme.gold,
+                                          Color(hex: 0x3A2E1F)],
+                                 center: .init(x: 0.35, y: 0.3), startRadius: 4, endRadius: 110))
+            .shadow(color: ScarletTheme.gold
                         .opacity(active ? 0.6 : 0.3 + 0.4 * lift),
                     radius: (active ? 40 : 22) + lift * 26)
             .scaleEffect((breathe ? 1.05 : 1.0) + lift * 0.06)
@@ -288,8 +317,8 @@ struct VoiceWave: View {
     var connecting: Bool
     static let barCount = 36
     @State private var history: [CGFloat] = Array(repeating: 0, count: VoiceWave.barCount)
-    private static let scarlet = Color(red: 1, green: 0.35, blue: 0.42)
-    private static let amber = Color(red: 0.96, green: 0.62, blue: 0.22)
+    private static let scarlet = ScarletTheme.gold
+    private static let amber = ScarletTheme.warn
     private let ticker = Timer.publish(every: 1.0 / 24.0, on: .main, in: .common).autoconnect()
 
     @State private var phase: CGFloat = 0
@@ -362,18 +391,18 @@ struct Transcript: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 12) {
                     ForEach(lines) { l in
                         Text(l.text)
-                            .font(.callout)
-                            .foregroundStyle(l.fromHer ? Color(red: 0.96, green: 0.87, blue: 0.88)
-                                                       : Color(red: 0.66, green: 0.56, blue: 0.57))
+                            .font(ScarletTheme.body)
+                            .foregroundStyle(l.fromHer ? ScarletTheme.text : ScarletTheme.dim)
+                            .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .id(l.id)
                     }
                 }.padding(14)
             }
-            .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20))
+            .background(ScarletTheme.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: ScarletTheme.tileRadius, style: .continuous))
             // Dragging the transcript pulls the keyboard down with it —
             // the same escape iMessage teaches every thumb.
             .scrollDismissesKeyboard(.interactively)

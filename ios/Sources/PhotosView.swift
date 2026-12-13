@@ -214,7 +214,7 @@ struct PhotosView: View {
     /// InboxView / LibraryView stale-guard pattern).
     @State private var openedFocus: String?
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     var body: some View {
         NavigationStack {
@@ -685,7 +685,7 @@ private struct PhotoLightboxView: View {
     /// The ONE sheet on this view (Catalyst rule): the forward flow.
     @State private var forwardPhoto: GalleryPhoto?
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     init(model: PhotosModel, startID: String) {
         self.model = model
@@ -995,7 +995,7 @@ private struct PhotoForwardChooser: View {
     @State private var recipient = ""
     @State private var note = ""
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     private var canGo: Bool {
         channel != nil

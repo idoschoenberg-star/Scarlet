@@ -250,7 +250,7 @@ struct DevicesView: View {
                         Text("this device")
                             .font(.caption2.weight(.semibold))
                             .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Color(red: 1, green: 0.35, blue: 0.42).opacity(0.25),
+                            .background(ScarletTheme.gold.opacity(0.25),
                                         in: Capsule())
                             .foregroundStyle(Color(red: 1, green: 0.55, blue: 0.60))
                     }

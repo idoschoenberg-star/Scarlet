@@ -51,12 +51,14 @@ struct ScarletTalkApp: App {
         // here so a cold background launch (which never reaches a scene phase
         // change) re-arms it too. No-op until Always is granted.
         LocationReporter.shared.startTrail()
+        // The redesign's chrome: black bars, gold selection (ScarletTheme).
+        ScarletTheme.applyAppearance()
     }
 
     var body: some Scene {
         WindowGroup {
             ZStack {
-                ScarletBackground().ignoresSafeArea()
+                ScarletTheme.bg.ignoresSafeArea()
                 if session.unlocked {
                     RootView().environmentObject(session)
                 } else {
@@ -135,7 +137,14 @@ struct RootView: View {
     /// three-pane SplitShell — one codebase, presentation by surface.
     @Environment(\.horizontalSizeClass) private var hSize
 
-    enum Tab: Hashable { case talk, inbox, journal, active, calendar, chats, photos, music, news, library, health, desk, estate, travel, shopping, finance, settings }
+    /// The iPhone bottom bar (Ido's card choice of 2026-12-13): Scarlet,
+    /// Needs me, Home, Everything. Every other place opens inside
+    /// Everything (`everythingPick`), never behind iOS's "More" list.
+    enum Tab: Hashable { case talk, needs, home, everything }
+    /// The place open inside the Everything tab (nil = the grid).
+    @State private var everythingPick: ScarletSection?
+    /// Drafts waiting on him: the Needs me badge.
+    @ObservedObject private var needsMe = NeedsMeModel.shared
 
     /// Ambient focus for the Talk screen; the Inbox hierarchy reports its
     /// own (list vs. open email) from its onAppears.
@@ -159,7 +168,7 @@ struct RootView: View {
 
     var body: some View {
         shellCore
-        .tint(Color(red: 1, green: 0.35, blue: 0.42))
+        .tint(ScarletTheme.gold)
         // 1Password approval cards float at the ROOT so they appear over any
         // tab, any pushed detail, and a live call alike — an overlay, not a
         // sheet, per the Catalyst one-sheet rule and because a credential
@@ -271,110 +280,49 @@ struct RootView: View {
         .task(id: deskPollKey) { await runDeskFocusPoll() }
     }
 
-    /// The iPhone presentation: the main tabs (5+ fold into More).
+    /// The iPhone presentation: four places, nothing folded into "More".
     private var phoneTabs: some View {
         TabView(selection: $tab) {
             TalkView(convo: convo)
-                .background(ScarletBackground().ignoresSafeArea())
-                .tabItem { Label("Talk", systemImage: "waveform") }
+                .scarletScreen()
+                .tabItem { Label("Scarlet", systemImage: "waveform") }
                 .tag(Tab.talk)
-            InboxView()
-                .environmentObject(convo)
-                .tabItem { Label("Inbox", systemImage: "envelope.fill") }
-                // iOS-convention red tab badge, hidden at zero: the Amwell
-                // focused unread count (`op=inbox_counts` outlook_mail).
-                .badge(counts.inboxBadge)
-                .tag(Tab.inbox)
-            // The Journal — the review lane where staged actions and derived
-            // storylines wait for his ruling (docs/JOURNAL_PROGRAM.md). Sits
-            // right after Inbox: it is the OTHER inbox, and the two are the
-            // pair he works through.
-            // Corp-view profile (Device Boundary): on a corporate or
-            // still-unknown device the personal surfaces — Journal, Photos,
-            // Health — collapse to a quiet "Personal — tap to show" card;
-            // one tap reveals each for this session only. Work surfaces
-            // (Inbox, Calendar, Chats, drafting, Talk) are untouched.
-            PersonalSurface(section: "journal", title: "Your journal",
-                            icon: "book.closed.fill") {
-                JournalView()
-                    .environmentObject(convo)
+            NeedsMeView(convo: convo)
+                .scarletScreen()
+                .tabItem { Label("Needs me", systemImage: "tray") }
+                .badge(needsMe.waitingCount)
+                .tag(Tab.needs)
+            HomeSectionHost()
+                .scarletScreen()
+                .tabItem { Label("Home", systemImage: "house") }
+                .tag(Tab.home)
+            EverythingView(convo: convo, pick: $everythingPick)
+                .tabItem { Label("Everything", systemImage: "square.grid.2x2") }
+                .tag(Tab.everything)
+        }
+        .tint(ScarletTheme.gold)
+        // The Needs me badge is true from launch and on every return.
+        .task { await NeedsMeModel.shared.refresh(force: true) }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIApplication.willEnterForegroundNotification)) { _ in
+            Task { await NeedsMeModel.shared.refresh() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .scarletDraftSheetVisible)) { note in
+            if (note.userInfo?["visible"] as? Bool) == false {
+                Task { await NeedsMeModel.shared.refresh(force: true) }
             }
-                .tabItem { Label("Journal", systemImage: "book.closed.fill") }
-                .tag(Tab.journal)
-            // The Active board: what he asked Scarlet to do, in flight,
-            // amendable/stoppable; done = checkmarked archive; recurring list.
-            ActiveView()
-                .environmentObject(convo)
-                .tabItem { Label("Active", systemImage: "dot.radiowaves.left.and.right") }
-                .tag(Tab.active)
-            CalendarView()
-                .environmentObject(convo)
-                .tabItem { Label("Calendar", systemImage: "calendar") }
-                .tag(Tab.calendar)
-            ChatsView()
-                .environmentObject(convo)
-                .tabItem { Label("Chats", systemImage: "bubble.left.and.bubble.right.fill") }
-                // Everything the Inbox tab doesn't carry (Teams / WhatsApp /
-                // iMessage / Gmail) — the two badges sum to total_unread.
-                .badge(counts.chatsBadge)
-                .tag(Tab.chats)
-            // Photos and Music fold into "More" with the rest of the tail —
-            // first-class native screens at last (they lived only in the web
-            // app before build 202).
-            PersonalSurface(section: "photos", title: "Your photos",
-                            icon: "photo.on.rectangle") {
-                PhotosView()
-                    .environmentObject(convo)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .scarletOpenSection)) { note in
+            guard let raw = note.object as? String,
+                  let s = ScarletSection(rawValue: raw) else { return }
+            switch s {
+            case .talk: tab = .talk
+            case .needs: tab = .needs
+            case .home: tab = .home
+            default:
+                everythingPick = s
+                tab = .everything
             }
-                .tabItem { Label("Photos", systemImage: "photo.on.rectangle") }
-                .tag(Tab.photos)
-            MusicView()
-                .environmentObject(convo)
-                .tabItem { Label("Music", systemImage: "music.note") }
-                .tag(Tab.music)
-            NewsView()
-                .tabItem { Label("News", systemImage: "newspaper.fill") }
-                .tag(Tab.news)
-            LibraryView()
-                .environmentObject(convo)
-                .tabItem { Label("Library", systemImage: "books.vertical.fill") }
-                .tag(Tab.library)
-            PersonalSurface(section: "health", title: "Your health",
-                            icon: "heart.fill") {
-                HealthView()
-                    .environmentObject(convo)
-            }
-                .tabItem { Label("Health", systemImage: "heart.fill") }
-                .tag(Tab.health)
-            DeskView()
-                .environmentObject(convo)
-                .tabItem { Label("Desk", systemImage: "checklist") }
-                .tag(Tab.desk)
-            EstateView()
-                .environmentObject(convo)
-                .tabItem { Label("Estate", systemImage: "house.fill") }
-                .tag(Tab.estate)
-            TravelView()
-                .environmentObject(convo)
-                .tabItem { Label("Travel", systemImage: "airplane") }
-                .tag(Tab.travel)
-            ShoppingView()
-                .environmentObject(convo)
-                .tabItem { Label("Shopping", systemImage: "cart.fill") }
-                .tag(Tab.shopping)
-            FinanceView()
-                .environmentObject(convo)
-                .tabItem { Label("Finance", systemImage: "creditcard.fill") }
-                .tag(Tab.finance)
-            // Settings must be REACHABLE on the phone: with 5+ tabs iOS folds
-            // the tail into "More", so this row lands in the More list — the
-            // iOS-convention home for Settings, and the phone twin of the
-            // sidebar's pinned Settings row on iPad/Mac. (The Talk screen's
-            // gear shortcut stays; this is the discoverable path.)
-            SettingsView(presentedAsSheet: false)
-                .background(ScarletBackground().ignoresSafeArea())
-                .tabItem { Label("Settings", systemImage: "gearshape.fill") }
-                .tag(Tab.settings)
         }
     }
 
@@ -726,13 +674,9 @@ final class AppSession: ObservableObject {
     }
 }
 
-/// The living scarlet silk background, native gradient version of the web app.
+/// The app backdrop. Since the redesign of 2026-12-13 it is the Scarlet
+/// Home black (ScarletTheme.bg), so every screen that still names it reads
+/// as the same app.
 struct ScarletBackground: View {
-    var body: some View {
-        RadialGradient(
-            colors: [Color(red: 0.55, green: 0.07, blue: 0.19),
-                     Color(red: 0.043, green: 0.02, blue: 0.027)],
-            center: .center, startRadius: 40, endRadius: 620
-        )
-    }
+    var body: some View { ScarletTheme.bg }
 }

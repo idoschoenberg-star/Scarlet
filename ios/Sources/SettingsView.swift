@@ -99,7 +99,7 @@ struct SettingsView: View {
                                         Spacer()
                                         if v.id == m.currentId {
                                             Image(systemName: "checkmark.circle.fill")
-                                                .foregroundStyle(Color(red: 1, green: 0.35, blue: 0.42))
+                                                .foregroundStyle(ScarletTheme.gold)
                                         }
                                     }
                                     if let d = v.desc, !d.isEmpty {

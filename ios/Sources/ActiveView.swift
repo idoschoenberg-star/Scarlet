@@ -258,7 +258,7 @@ struct ActiveView: View {
     @State private var selecting = false
     @State private var selectedIDs: Set<String> = []
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     var body: some View {
         NavigationStack {
@@ -547,7 +547,7 @@ private struct AssignmentRow: View {
     @ViewBuilder private var statusBadge: some View {
         switch a.status {
         case "running":
-            ProgressView().controlSize(.small).tint(Color(red: 1, green: 0.35, blue: 0.42))
+            ProgressView().controlSize(.small).tint(ScarletTheme.gold)
         case "queued":
             Image(systemName: "clock").font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.5))
@@ -576,7 +576,7 @@ private struct AssignmentRow: View {
 
     private var statusColor: Color {
         switch a.status {
-        case "running": return Color(red: 1, green: 0.35, blue: 0.42)
+        case "running": return ScarletTheme.gold
         case "done": return Color(red: 0.55, green: 0.85, blue: 0.62)
         case "failed": return .orange
         default: return .white.opacity(0.55)
@@ -599,7 +599,7 @@ private struct RecurringRow: View {
         HStack(spacing: 10) {
             Image(systemName: "repeat")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(j.active ? Color(red: 1, green: 0.35, blue: 0.42).opacity(0.85)
+                .foregroundStyle(j.active ? ScarletTheme.gold.opacity(0.85)
                                           : .white.opacity(0.3))
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
@@ -674,7 +674,7 @@ private struct AssignmentDetail: View {
     }
     @State private var deliverableSheet: DeliverableSheet?
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     var body: some View {
         ScrollView {

@@ -26,7 +26,7 @@ private enum FinUI {
     static let line = Color(white: 0.22)
     static let muted = Color(white: 0.64)
     static let accent = Color(red: 0.33, green: 0.72, blue: 0.62)   // ledger green, chrome only
-    static let scarlet = Color(red: 1, green: 0.35, blue: 0.42)
+    static let scarlet = ScarletTheme.gold
     static let ok = Color(red: 0.30, green: 0.76, blue: 0.52)
     static let warn = Color(red: 0.94, green: 0.64, blue: 0.23)
     static let body = Font.system(size: 17)

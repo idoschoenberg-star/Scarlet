@@ -892,7 +892,7 @@ struct DraftView: View {
     /// Pin drafts (§4): whether the original pin transcript card is open.
     @State private var showPinTranscript = false
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
     private let scarletRed = Color(red: 0.75, green: 0.15, blue: 0.23)
     private let savedGreen = Color(red: 0.16, green: 0.55, blue: 0.32)
     private let outlookBlue = Color(red: 0.29, green: 0.62, blue: 1.0)

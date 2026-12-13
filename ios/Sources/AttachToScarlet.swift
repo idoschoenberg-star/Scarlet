@@ -16,6 +16,8 @@ import UniformTypeIdentifiers
 /// Drop `AttachToScarletButton(convo: convo)` into TalkView's HStack.
 struct AttachToScarletButton: View {
     @ObservedObject var convo: Conversation
+    /// The redesign's intake bar: a 48 pt "+" circle with no caption.
+    var compact: Bool = false
 
     @State private var showChooser = false
     @State private var showCamera = false
@@ -30,13 +32,28 @@ struct AttachToScarletButton: View {
     @State private var alertMessage = ""
     @State private var showAlert = false
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     var body: some View {
         Button {
             guard !uploading else { return }
             showChooser = true
         } label: {
+            if compact {
+                Group {
+                    if uploading {
+                        ProgressView().tint(ScarletTheme.gold)
+                    } else {
+                        Image(systemName: "plus")
+                            .font(.system(size: 21, weight: .regular))
+                            .foregroundStyle(ScarletTheme.text.opacity(0.9))
+                    }
+                }
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(ScarletTheme.panel))
+                .overlay(Circle().stroke(ScarletTheme.line, lineWidth: 1))
+                .accessibilityLabel("Share a photo, camera or file with Scarlet")
+            } else {
             VStack(spacing: 3) {
                 if uploading {
                     ProgressView()
@@ -52,6 +69,7 @@ struct AttachToScarletButton: View {
             .background(.white.opacity(0.07), in: Circle())
             .overlay(Circle().stroke(uploading ? scarletRose.opacity(0.55)
                                                : .white.opacity(0.16), lineWidth: 1))
+            }
         }
         .disabled(uploading)
         .confirmationDialog("Share with Scarlet", isPresented: $showChooser,

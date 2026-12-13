@@ -47,12 +47,12 @@ struct ScarletPresenceView: View {
     /// conversation ending closes them again.
     @State private var expanded = false
 
-    private let scarlet = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarlet = ScarletTheme.gold
     /// OPAQUE surface for everything this view draws. Translucent fills over
     /// a scrolling list read as broken overlap — content bleeds through the
     /// input field and buttons — so the capsule and the chat panel both sit
     /// on a solid card.
-    private let surface = Color(red: 0.16, green: 0.055, blue: 0.085)
+    private let surface = ScarletTheme.panel
 
     var body: some View {
         Group {

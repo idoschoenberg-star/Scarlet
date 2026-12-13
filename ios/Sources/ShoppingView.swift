@@ -24,7 +24,7 @@ private enum ShopUI {
     static let card2 = Color(red: 0.17, green: 0.17, blue: 0.18)
     static let muted = Color(white: 0.64)
     static let accent = Color(red: 0.96, green: 0.62, blue: 0.26)   // parcel amber, chrome only
-    static let scarlet = Color(red: 1, green: 0.35, blue: 0.42)
+    static let scarlet = ScarletTheme.gold
     static let ok = Color(red: 0.30, green: 0.76, blue: 0.52)
     static let warn = Color(red: 0.94, green: 0.64, blue: 0.23)
     static let body = Font.system(size: 17)

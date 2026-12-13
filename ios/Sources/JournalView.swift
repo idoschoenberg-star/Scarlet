@@ -355,7 +355,7 @@ private struct JournalCardRow: View {
     let onReject: () -> Void
 
     private static let verifyTint = Color(red: 0.55, green: 0.72, blue: 1.0)
-    private static let rose = Color(red: 1, green: 0.35, blue: 0.42)
+    private static let rose = ScarletTheme.gold
 
     private var tint: Color { card.isVerification ? Self.verifyTint : Self.rose }
 

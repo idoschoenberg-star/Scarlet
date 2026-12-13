@@ -26,7 +26,7 @@ import Charts
 // MARK: - Palette (the rose accent family + a warm amber for cardio/body)
 
 private enum HealthStyle {
-    static let rose = Color(red: 1, green: 0.35, blue: 0.42)
+    static let rose = ScarletTheme.gold
     static let amber = Color(red: 1, green: 0.72, blue: 0.30)
     static let peach = Color(red: 1, green: 0.62, blue: 0.38)
     static let pink = Color(red: 0.96, green: 0.42, blue: 0.75)

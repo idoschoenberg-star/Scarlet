@@ -833,7 +833,7 @@ struct ChatsView: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var selectedChatID: String?
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     /// The All segment's ambient-focus line — mirrors chatsBrowsingFocus's
     /// shape so every segment reports itself the same way.

@@ -1518,7 +1518,7 @@ struct MailDetailView: View {
     /// have claimed it while the viewer was up).
     @State private var attachmentFocusLine: String?
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     var body: some View {
         VStack(spacing: 0) {

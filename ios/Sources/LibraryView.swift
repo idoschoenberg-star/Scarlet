@@ -348,7 +348,7 @@ struct LibraryView: View {
     @State private var selecting = false
     @State private var selectedIDs: Set<String> = []
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     var body: some View {
         NavigationStack {

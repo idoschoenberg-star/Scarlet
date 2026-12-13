@@ -303,7 +303,7 @@ func draftChannelDisplayName(_ channel: String) -> String {
 struct WaitingDraftRow: View {
     let draft: DraftFlowAPI.WaitingDraft
 
-    private let scarletRose = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarletRose = ScarletTheme.gold
 
     var body: some View {
         HStack(spacing: 12) {

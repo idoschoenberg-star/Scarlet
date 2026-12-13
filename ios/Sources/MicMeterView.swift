@@ -102,7 +102,7 @@ struct MicLevelMeter: View {
     var level: Float
     var barCount: Int = 16
 
-    private let scarlet = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarlet = ScarletTheme.gold
 
     var body: some View {
         HStack(spacing: 3) {
@@ -133,7 +133,7 @@ struct MicLevelMeter: View {
 /// existing sections (scarlet checkmarks, footnote footers).
 struct MicrophoneSettingsSection: View {
     @ObservedObject private var mic = MicSettings.shared
-    private let scarlet = Color(red: 1, green: 0.35, blue: 0.42)
+    private let scarlet = ScarletTheme.gold
 
     var body: some View {
         Group {
