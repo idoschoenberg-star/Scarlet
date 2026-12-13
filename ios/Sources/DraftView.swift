@@ -1932,7 +1932,7 @@ struct DraftView: View {
             } label: {
                 Text("Undo")
                     .font(.footnote.weight(.bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(ScarletTheme.bg)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .background(scarletRose, in: Capsule())

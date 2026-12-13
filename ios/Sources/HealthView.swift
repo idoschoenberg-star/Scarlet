@@ -368,8 +368,7 @@ struct HealthView: View {
                         .padding(.horizontal, 18)
                         .padding(.vertical, 10)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(HealthStyle.rose)
+                .buttonStyle(ScarletPrimaryButtonStyle())
                 .padding(.top, 6)
             }
             if showSyncButton {

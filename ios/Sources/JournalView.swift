@@ -437,7 +437,7 @@ private struct JournalCardRow: View {
                     Text(card.isVerification ? "Real" : "Accept").frame(maxWidth: .infinity)
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(ScarletPrimaryButtonStyle())
         }
         .disabled(busy)
         .tint(tint)

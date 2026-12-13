@@ -274,3 +274,19 @@ extension ScarletTheme {
         UINavigationBar.appearance().tintColor = gold
     }
 }
+
+/// The primary action: a gold capsule with black text (white on gold is
+/// too faint to read). Replaces `.borderedProminent` tinted gold.
+struct ScarletPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(ScarletTheme.bg)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .background(Capsule().fill(ScarletTheme.gold
+                .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)))
+            .contentShape(Capsule())
+    }
+}

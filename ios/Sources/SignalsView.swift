@@ -441,7 +441,7 @@ struct SignalsListView: View {
                     if newCount > 0 {
                         Text("\(newCount) new")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(ScarletTheme.bg)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
                             .background(Capsule().fill(OutlookStyle.accentBlue))

@@ -29,29 +29,28 @@ private extension Color {
 /// The three apps' dark design languages, sampled from the real clients.
 private enum ChatPalette {
     // WhatsApp dark
-    static let waBackground = Color(chatHex: 0x0B141A)
-    static let waHeader = Color(chatHex: 0x202C33)
-    static let waOutgoing = Color(chatHex: 0x005C4B)
-    static let waIncoming = Color(chatHex: 0x202C33)
-    static let waText = Color(chatHex: 0xE9EDEF)
-    static let waTime = Color(chatHex: 0x8696A0)
-    static let waChip = Color(chatHex: 0x182229)
-    static let waAccent = Color(chatHex: 0x00A884)
-    static let waField = Color(chatHex: 0x2A3942)
+    static let waBackground = ScarletTheme.bg   // redesign 2026-12-13
+    static let waHeader = ScarletTheme.panel   // redesign 2026-12-13
+    static let waOutgoing = Color(hex: 0x3A3123)   // redesign 2026-12-13
+    static let waIncoming = ScarletTheme.panel   // redesign 2026-12-13
+    static let waText = ScarletTheme.text   // redesign 2026-12-13
+    static let waTime = ScarletTheme.dim   // redesign 2026-12-13
+    static let waChip = ScarletTheme.panel   // redesign 2026-12-13
+    static let waAccent = ScarletTheme.gold   // redesign 2026-12-13
+    static let waField = ScarletTheme.panelHi   // redesign 2026-12-13
     static let waReadTick = Color(chatHex: 0x53BDEB)
     // iMessage dark
-    static let imBackground = Color.black
-    static let imOutgoing = Color(chatHex: 0x0A84FF)
-    static let imIncoming = Color(chatHex: 0x3A3A3C)
-    static let imField = Color(chatHex: 0x1C1C1E)
-    static let imGray = Color(chatHex: 0x8E8E93)
-    // Teams dark
-    static let teamsBackground = Color(chatHex: 0x1F1F1F)
-    static let teamsCard = Color(chatHex: 0x292929)
-    static let teamsAccent = Color(chatHex: 0x7B83EB)
+    static let imBackground = ScarletTheme.bg   // redesign 2026-12-13
+    static let imOutgoing = Color(hex: 0x3A3123)   // redesign 2026-12-13
+    static let imIncoming = ScarletTheme.panel   // redesign 2026-12-13
+    static let imField = ScarletTheme.panel   // redesign 2026-12-13
+    static let imGray = ScarletTheme.dim   // redesign 2026-12-13
+    static let teamsBackground = ScarletTheme.bg   // redesign 2026-12-13
+    static let teamsCard = ScarletTheme.panel   // redesign 2026-12-13
+    static let teamsAccent = ScarletTheme.gold   // redesign 2026-12-13
     static let teamsPurple = Color(chatHex: 0x6264A7)
     static let teamsPurpleDeep = Color(chatHex: 0x464775)
-    static let teamsText = Color(chatHex: 0xE8E8E8)
+    static let teamsText = ScarletTheme.text   // redesign 2026-12-13
 }
 
 // MARK: - Channel
@@ -2213,7 +2212,7 @@ struct WhatsAppBubble: View {
                 } label: {
                     Image(systemName: isVoicePlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(ScarletTheme.bg)
                         .frame(width: 30, height: 30)
                         .background(Circle().fill(ChatPalette.waAccent))
                 }

@@ -528,16 +528,16 @@ private extension Color {
 /// Outlook mobile's dark-mode design tokens, shared by list and reader.
 enum OutlookStyle {
     /// Near-black canvas behind everything.
-    static let background = Color(hex: 0x1B1A19)
+    static let background = ScarletTheme.bg            // redesign 2026-12-13: Scarlet Home black
     /// Raised surfaces: chips, cards, the pill track.
-    static let surface = Color(hex: 0x252423)
-    static let surfaceAlt = Color(hex: 0x292827)
+    static let surface = ScarletTheme.panel
+    static let surfaceAlt = ScarletTheme.panelHi
     /// Hairlines between rows.
-    static let separator = Color(hex: 0x3B3A39)
+    static let separator = Color(hex: 0x24221F)
     /// Microsoft blue — links, selection, the unread dot.
-    static let accentBlue = Color(hex: 0x479EF5)
+    static let accentBlue = ScarletTheme.gold          // links, selection, unread dot
     /// Microsoft blue — filled primary actions.
-    static let primaryBlue = Color(hex: 0x0F6CBD)
+    static let primaryBlue = Color(hex: 0x6B5636)      // filled primary action, white text stays legible
     /// Full-swipe Archive.
     // Microsoft's Fluent green (#107C10) — the strong archive/success green
     // Outlook mobile uses; 0x498205 was Outlook web's weaker olive tone.
@@ -545,12 +545,12 @@ enum OutlookStyle {
     /// The follow-up flag: glyph, leading swipe.
     static let flagOrange = Color(hex: 0xCA5010)
     /// Secondary text: previews, times, section headers.
-    static let textSecondary = Color(hex: 0x979593)
+    static let textSecondary = ScarletTheme.dim
     /// Flagged rows sit on a whisper of the flag orange.
     static let flaggedRowTint = Color(hex: 0xCA5010).opacity(0.08)
     /// Focused | Other pill: darker track, lighter capsule for the selection.
-    static let pillTrack = Color(hex: 0x252423)
-    static let pillSelected = Color(hex: 0x3B3A39)
+    static let pillTrack = ScarletTheme.panel
+    static let pillSelected = ScarletTheme.goldDim
 }
 
 // MARK: - Sender avatar
@@ -562,15 +562,11 @@ struct SenderAvatar: View {
     let email: String
     var size: CGFloat = 40
 
-    /// Microsoft's avatar palette (blue, magenta, orange, teal, purple,
-    /// green) — the colors real Outlook deals to senders.
+    /// Quiet warm tones on black (redesign 2026-12-13): still one color
+    /// per sender, but nothing shouts over the words.
     private static let palette: [Color] = [
-        Color(red: 0.059, green: 0.424, blue: 0.741),  // #0F6CBD blue
-        Color(red: 0.761, green: 0.224, blue: 0.702),  // #C239B3 magenta
-        Color(red: 0.792, green: 0.314, blue: 0.063),  // #CA5010 orange
-        Color(red: 0.012, green: 0.514, blue: 0.529),  // #038387 teal
-        Color(red: 0.529, green: 0.392, blue: 0.722),  // #8764B8 purple
-        Color(red: 0.286, green: 0.510, blue: 0.020),  // #498205 green
+        Color(hex: 0x3B3226), Color(hex: 0x2E3530), Color(hex: 0x352C33),
+        Color(hex: 0x2C3138), Color(hex: 0x3A2E26), Color(hex: 0x30302A),
     ]
 
     var body: some View {
@@ -578,7 +574,7 @@ struct SenderAvatar: View {
             Circle().fill(color)
             Text(initials)
                 .font(.system(size: size * 0.4, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(ScarletTheme.gold2)
         }
         .frame(width: size, height: size)
     }
@@ -1390,7 +1386,7 @@ struct InboxRow: View {
                         // Type floor (design guide): sender 17pt semibold —
                         // density comes from layout, never smaller type.
                         .font(.system(size: 17, weight: message.unread ? .bold : .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(ScarletTheme.text)
                         .lineLimit(1)
                         .truncationMode(.tail)
                     if message.importance == "high" {
@@ -1400,13 +1396,13 @@ struct InboxRow: View {
                     }
                     Spacer(minLength: 8)
                     Text(timeLabel)
-                        .font(.system(size: 13))
+                        .font(.system(size: 15))
                         .foregroundStyle(OutlookStyle.textSecondary)
                 }
                 HStack(spacing: 6) {
                     Text(message.subject)
                         .font(.system(size: 17, weight: message.unread ? .semibold : .regular))
-                        .foregroundStyle(Color.white.opacity(message.unread ? 1.0 : 0.9))
+                        .foregroundStyle(ScarletTheme.text.opacity(message.unread ? 1.0 : 0.9))
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Spacer(minLength: 8)
@@ -1422,7 +1418,7 @@ struct InboxRow: View {
                     }
                 }
                 Text(message.preview)
-                    .font(.system(size: 15))
+                    .font(.system(size: 16))
                     .foregroundStyle(OutlookStyle.textSecondary)
                     .lineLimit(2)
                     .truncationMode(.tail)

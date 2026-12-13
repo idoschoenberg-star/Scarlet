@@ -169,24 +169,18 @@ private extension Color {
 /// Outlook mobile's dark calendar palette.
 enum CalStyle {
     /// Page canvas — Outlook dark background.
-    static let bg = Color(calHex: 0x1B1A19)
-    /// Event card / sheet surface.
-    static let surface = Color(calHex: 0x252423)
-    /// Slightly lifted surface for the ongoing / up-next card.
-    static let surfaceBright = Color(calHex: 0x2E2D2C)
-    /// Hairlines and dividers.
-    static let separator = Color(calHex: 0x3B3A39)
-    /// Microsoft blue — today marker, selection, primary buttons, default
+    static let bg = ScarletTheme.bg   // redesign 2026-12-13
+    static let surface = ScarletTheme.panel   // redesign 2026-12-13
+    static let surfaceBright = ScarletTheme.panelHi   // redesign 2026-12-13
+    static let separator = Color(hex: 0x24221F)   // redesign 2026-12-13
     /// category bar.
-    static let accent = Color(calHex: 0x479EF5)
+    static let accent = ScarletTheme.gold   // redesign 2026-12-13
     static let oofPurple = Color(calHex: 0x8764B8)
     static let freeGreen = Color(calHex: 0x218C55)
     static let acceptGreen = Color(calHex: 0x2A8C52)
     static let declineRed = Color(calHex: 0xE8485A)
     /// Scarlet's own brand rose — kept for the Ask Scarlet action only.
-    static let rose = Color(calHex: 0xFF596B)
-
-    /// Row accent bar by Outlook's show-as state (default category blue).
+    static let rose = ScarletTheme.gold   // redesign 2026-12-13
     static func bar(for showAs: String) -> Color {
         switch showAs {
         case "tentative": return accent.opacity(0.45)
@@ -702,7 +696,7 @@ struct CalendarView: View {
                     Text("\(cal.component(.day, from: day))")
                         .font(.system(size: 17, weight: isToday ? .semibold : .regular))
                         .monospacedDigit()
-                        .foregroundStyle(.white)
+                        .foregroundStyle(isToday ? ScarletTheme.bg : .white)
                 }
                 .frame(width: 34, height: 34)
                 Circle()
@@ -897,7 +891,7 @@ struct CalEventRow: View {
                 } label: {
                     Text("Join")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(ScarletTheme.bg)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 7)
                         .background(CalStyle.accent, in: Capsule())
@@ -1071,7 +1065,7 @@ struct CalEventDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding(14)
                 .background(CalStyle.accent, in: RoundedRectangle(cornerRadius: 14))
-                .foregroundStyle(.white)
+                .foregroundStyle(ScarletTheme.bg)
             }
         }
     }

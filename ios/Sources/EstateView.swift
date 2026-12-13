@@ -17,12 +17,12 @@ import SwiftUI
 //   • Bank details are never editable here (the desk verifies by callback).
 
 private enum EstateUI {
-    static let bg = Color.black
-    static let card = Color(red: 0.11, green: 0.11, blue: 0.118)
-    static let card2 = Color(red: 0.17, green: 0.17, blue: 0.18)
-    static let line = Color(white: 0.22)
-    static let muted = Color(white: 0.64)
-    static let accent = Color(red: 0.30, green: 0.76, blue: 0.52)   // estate green — chrome only
+    static let bg = ScarletTheme.bg   // redesign 2026-12-13
+    static let card = ScarletTheme.panel   // redesign 2026-12-13
+    static let card2 = ScarletTheme.panelHi   // redesign 2026-12-13
+    static let line = Color(hex: 0x24221F)   // redesign 2026-12-13
+    static let muted = ScarletTheme.dim   // redesign 2026-12-13
+    static let accent = ScarletTheme.gold   // redesign 2026-12-13
     static let scarlet = ScarletTheme.gold
     static let warn = Color(red: 0.94, green: 0.64, blue: 0.23)
     static let blue = Color(red: 0.36, green: 0.61, blue: 1.0)
@@ -335,7 +335,7 @@ struct EstateView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 6) {
                     if !model.toast.isEmpty {
-                        Text(model.toast).font(EstateUI.small.weight(.semibold)).foregroundColor(.white)
+                        Text(model.toast).font(EstateUI.small.weight(.semibold)).foregroundColor(ScarletTheme.bg)
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .background(Capsule().fill(EstateUI.accent.opacity(0.85)))
                     }
@@ -386,7 +386,7 @@ struct EstateView: View {
                     Label("Report a problem", systemImage: "exclamationmark.bubble")
                         .font(EstateUI.small.weight(.semibold))
                 }
-                .buttonStyle(.borderedProminent).tint(EstateUI.accent)
+                .buttonStyle(ScarletPrimaryButtonStyle())
                 .keyboardShortcut("r", modifiers: [.command, .shift])
             }
             Picker("Section", selection: $model.leaf) {
@@ -796,7 +796,7 @@ struct EstateTicketPane: View {
             Text("\(EstateDates.short(t.proposedDate))\(t.proposedTime.isEmpty ? "" : " at " + t.proposedTime)").font(EstateUI.title).foregroundColor(.white)
             HStack {
                 Button("Confirm") { Task { await model.act("estate_ticket_action", ["id": t.id, "action": "confirm_visit"], success: "Visit confirmed") } }
-                    .buttonStyle(.borderedProminent).tint(EstateUI.accent)
+                    .buttonStyle(ScarletPrimaryButtonStyle())
                 Button("Other time…") { onSchedule(t) }.buttonStyle(.bordered)
             }
         }
@@ -807,7 +807,7 @@ struct EstateTicketPane: View {
         HStack(spacing: 10) {
             if open {
                 Button("Mark done") { Task { await model.act("estate_ticket_action", ["id": t.id, "action": "done"], success: "Marked done") } }
-                    .buttonStyle(.borderedProminent).tint(EstateUI.accent)
+                    .buttonStyle(ScarletPrimaryButtonStyle())
                 Button("Schedule visit…") { onSchedule(t) }.buttonStyle(.bordered)
                 Menu {
                     Menu("Priority") {
@@ -890,7 +890,7 @@ struct EstateTaskPane: View {
                 EstateCard(label: "This cycle") {
                     HStack(spacing: 10) {
                         Button("Done today") { Task { await model.act("estate_recurring_action", ["id": task.id, "action": "done"], success: "Recorded as done") } }
-                            .buttonStyle(.borderedProminent).tint(EstateUI.accent)
+                            .buttonStyle(ScarletPrimaryButtonStyle())
                         Button("Schedule…") { pickingVisit.toggle() }.buttonStyle(.bordered)
                         Button("Snooze 2 weeks") { Task { await model.act("estate_recurring_action", ["id": task.id, "action": "snooze", "days": 14], success: "Postponed") } }.buttonStyle(.bordered)
                         Button("Skip") { Task { await model.act("estate_recurring_action", ["id": task.id, "action": "skip"], success: "Cycle skipped") } }.buttonStyle(.bordered)
@@ -902,7 +902,7 @@ struct EstateTaskPane: View {
                                 pickingVisit = false
                                 Task { await model.act("estate_recurring_action", ["id": task.id, "action": "scheduled", "date": EstateDates.wire(visitDate)], success: "Visit scheduled") }
                             }
-                            .buttonStyle(.borderedProminent).tint(EstateUI.accent)
+                            .buttonStyle(ScarletPrimaryButtonStyle())
                         }
                     }
                     if !task.openTicketID.isEmpty {
@@ -921,7 +921,7 @@ struct EstateTaskPane: View {
                     }
                     .font(EstateUI.body).onChange(of: supplierID) { _, _ in dirty = true }
                     if dirty {
-                        Button("Save changes") { save() }.buttonStyle(.borderedProminent).tint(EstateUI.accent)
+                        Button("Save changes") { save() }.buttonStyle(ScarletPrimaryButtonStyle())
                             .keyboardShortcut("s", modifiers: .command)
                     }
                 }
@@ -978,7 +978,7 @@ struct EstateSupplierPane: View {
                     Text(edit.display.isEmpty ? edit.name : edit.display).font(.system(size: 24, weight: .bold)).foregroundColor(.white)
                     Spacer()
                     if dirty {
-                        Button("Save") { save() }.buttonStyle(.borderedProminent).tint(EstateUI.accent).keyboardShortcut("s", modifiers: .command)
+                        Button("Save") { save() }.buttonStyle(ScarletPrimaryButtonStyle()).keyboardShortcut("s", modifiers: .command)
                         Button("Revert") { reset() }.buttonStyle(.bordered)
                     }
                 }

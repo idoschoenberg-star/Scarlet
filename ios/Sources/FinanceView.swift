@@ -20,12 +20,12 @@ import SwiftUI
 //   `.sheet(item:)` per view; per-paragraph text direction.
 
 private enum FinUI {
-    static let bg = Color.black
-    static let card = Color(red: 0.11, green: 0.11, blue: 0.118)
-    static let card2 = Color(red: 0.17, green: 0.17, blue: 0.18)
-    static let line = Color(white: 0.22)
-    static let muted = Color(white: 0.64)
-    static let accent = Color(red: 0.33, green: 0.72, blue: 0.62)   // ledger green, chrome only
+    static let bg = ScarletTheme.bg   // redesign 2026-12-13
+    static let card = ScarletTheme.panel   // redesign 2026-12-13
+    static let card2 = ScarletTheme.panelHi   // redesign 2026-12-13
+    static let line = Color(hex: 0x24221F)   // redesign 2026-12-13
+    static let muted = ScarletTheme.dim   // redesign 2026-12-13
+    static let accent = ScarletTheme.gold   // redesign 2026-12-13
     static let scarlet = ScarletTheme.gold
     static let ok = Color(red: 0.30, green: 0.76, blue: 0.52)
     static let warn = Color(red: 0.94, green: 0.64, blue: 0.23)
@@ -315,7 +315,7 @@ struct FinanceView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 6) {
                     if !model.toast.isEmpty {
-                        Text(model.toast).font(FinUI.small.weight(.semibold)).foregroundColor(.white)
+                        Text(model.toast).font(FinUI.small.weight(.semibold)).foregroundColor(ScarletTheme.bg)
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .background(Capsule().fill(FinUI.accent.opacity(0.85)))
                     }
@@ -476,7 +476,7 @@ struct FinanceView: View {
                     sectionTitle("The sitting")
                     Text("\(model.sittingLeft) marks are left: which categories are necessary, and which recurring lines you keep.")
                         .font(FinUI.body).foregroundColor(.white)
-                    Button("Open the sitting") { model.leaf = .sitting }.buttonStyle(.borderedProminent).tint(FinUI.accent)
+                    Button("Open the sitting") { model.leaf = .sitting }.buttonStyle(ScarletPrimaryButtonStyle())
                 }
             }
             if !model.proposals.isEmpty {
@@ -656,7 +656,7 @@ struct FinanceView: View {
             }
             HStack(spacing: 8) {
                 if !qid.isEmpty {
-                    Button("Answer") { activeSheet = .answer(questionID: qid, title: fs(item, "title")) }.buttonStyle(.borderedProminent).tint(FinUI.accent)
+                    Button("Answer") { activeSheet = .answer(questionID: qid, title: fs(item, "title")) }.buttonStyle(ScarletPrimaryButtonStyle())
                     Button("Later") { Task { await model.act("finance_snooze", ["question_id": qid, "days": 7], success: "Asked again in a week") } }.buttonStyle(.bordered)
                     Button("Not needed") { Task { await model.act("finance_dismiss_question", ["question_id": qid], success: "Closed") } }.buttonStyle(.bordered)
                 }
@@ -915,7 +915,7 @@ struct FinanceView: View {
             Button("Close the sitting") {
                 Task { await model.act("finance_review_finish", [:], success: "The sitting is closed. The cuts lead your ideas list.") }
             }
-            .buttonStyle(.borderedProminent).tint(FinUI.accent)
+            .buttonStyle(ScarletPrimaryButtonStyle())
         }
     }
 

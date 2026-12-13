@@ -190,7 +190,7 @@ private struct SecretApprovalCard: View {
                 Button { model.approve(req) } label: {
                     Label("Approve", systemImage: "faceid").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(ScarletPrimaryButtonStyle())
             }
             .disabled(model.decidingId != nil || secondsLeft == 0)
         }

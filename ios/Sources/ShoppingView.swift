@@ -19,11 +19,11 @@ import SwiftUI
 //   one `.sheet(item:)` per view; per-paragraph text direction.
 
 private enum ShopUI {
-    static let bg = Color.black
-    static let card = Color(red: 0.11, green: 0.11, blue: 0.118)
-    static let card2 = Color(red: 0.17, green: 0.17, blue: 0.18)
-    static let muted = Color(white: 0.64)
-    static let accent = Color(red: 0.96, green: 0.62, blue: 0.26)   // parcel amber, chrome only
+    static let bg = ScarletTheme.bg   // redesign 2026-12-13
+    static let card = ScarletTheme.panel   // redesign 2026-12-13
+    static let card2 = ScarletTheme.panelHi   // redesign 2026-12-13
+    static let muted = ScarletTheme.dim   // redesign 2026-12-13
+    static let accent = ScarletTheme.gold   // redesign 2026-12-13
     static let scarlet = ScarletTheme.gold
     static let ok = Color(red: 0.30, green: 0.76, blue: 0.52)
     static let warn = Color(red: 0.94, green: 0.64, blue: 0.23)
@@ -258,7 +258,7 @@ struct ShoppingView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 6) {
                     if !model.toast.isEmpty {
-                        Text(model.toast).font(ShopUI.small.weight(.semibold)).foregroundColor(.white)
+                        Text(model.toast).font(ShopUI.small.weight(.semibold)).foregroundColor(ScarletTheme.bg)
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .background(Capsule().fill(ShopUI.accent.opacity(0.85)))
                     }
@@ -404,7 +404,7 @@ struct ShoppingView: View {
             }
             HStack(spacing: 10) {
                 Button { Task { await buyAgain() } } label: { Label("Buy it again", systemImage: "arrow.counterclockwise") }
-                    .buttonStyle(.borderedProminent).tint(ShopUI.accent)
+                    .buttonStyle(ScarletPrimaryButtonStyle())
                 Button { Task { await findNew() } } label: { Label("Find the best", systemImage: "magnifyingglass") }
                     .buttonStyle(.bordered).tint(.white)
                 Spacer()
@@ -509,7 +509,7 @@ struct ShoppingView: View {
                             Button { Task { await model.act("shopping_snooze", ["item_id": ss(d, "id"), "days": 14], success: "Later, in two weeks") } } label: { Text("Later") }
                                 .buttonStyle(.bordered).tint(.white)
                             Button { Task { await again(itemID: ss(d, "id")) } } label: { Text("Buy") }
-                                .buttonStyle(.borderedProminent).tint(ShopUI.accent)
+                                .buttonStyle(ScarletPrimaryButtonStyle())
                         }
                         .font(ShopUI.small)
                     }
@@ -875,7 +875,7 @@ private struct ShoppingProposalSheet: View {
                     Label("Prepare in Chrome", systemImage: "cart.fill")
                         .font(.system(size: 19, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
-                .buttonStyle(.borderedProminent).tint(ShopUI.accent).disabled(working || place.isEmpty)
+                .buttonStyle(ScarletPrimaryButtonStyle()).disabled(working || place.isEmpty)
                 Text("This is your yes to the line above. Scarlet fills the checkout in Chrome on your Mac and tells you when the tab is ready; you press Pay there. Scarlet orders nothing.")
                     .font(ShopUI.small).foregroundColor(ShopUI.muted)
                 Button { Task { await buy(chrome: false) } } label: { Text("Open the store page instead") }
@@ -893,13 +893,13 @@ private struct ShoppingProposalSheet: View {
                 Button { Task { await prepareChrome() } } label: {
                     Label("Prepare in Chrome", systemImage: "cart.fill").frame(maxWidth: .infinity).padding(.vertical, 4)
                 }
-                .buttonStyle(.borderedProminent).tint(ShopUI.accent).disabled(working)
+                .buttonStyle(ScarletPrimaryButtonStyle()).disabled(working)
             }
             if let url = openedURL ?? URL(string: ss(proposal, "link")) {
                 Button { UIApplication.shared.open(url) } label: {
                     Label("Open the store page", systemImage: "arrow.up.right.square").frame(maxWidth: .infinity).padding(.vertical, 4)
                 }
-                .buttonStyle(.borderedProminent).tint(ShopUI.accent)
+                .buttonStyle(ScarletPrimaryButtonStyle())
             }
             Button { Task { await finish("shopping_bought", ["proposal_id": proposalID], "Marked as bought") } } label: { Text("I bought it") }
                 .buttonStyle(.bordered).tint(.white).disabled(working)

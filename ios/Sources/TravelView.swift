@@ -16,12 +16,12 @@ import CoreImage.CIFilterBuiltins
 //   white on black; one `.sheet(item:)` (+ one fullScreenCover) per view.
 
 private enum TravelUI {
-    static let bg = Color.black
-    static let card = Color(red: 0.11, green: 0.11, blue: 0.118)
-    static let card2 = Color(red: 0.17, green: 0.17, blue: 0.18)
-    static let line = Color(white: 0.22)
-    static let muted = Color(white: 0.64)
-    static let accent = Color(red: 0.36, green: 0.61, blue: 1.0)    // travel blue — chrome only
+    static let bg = ScarletTheme.bg   // redesign 2026-12-13
+    static let card = ScarletTheme.panel   // redesign 2026-12-13
+    static let card2 = ScarletTheme.panelHi   // redesign 2026-12-13
+    static let line = Color(hex: 0x24221F)   // redesign 2026-12-13
+    static let muted = ScarletTheme.dim   // redesign 2026-12-13
+    static let accent = ScarletTheme.gold   // redesign 2026-12-13
     static let scarlet = ScarletTheme.gold
     static let ok = Color(red: 0.30, green: 0.76, blue: 0.52)
     static let warn = Color(red: 0.94, green: 0.64, blue: 0.23)
@@ -265,7 +265,7 @@ struct TravelView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 6) {
                     if !model.toast.isEmpty {
-                        Text(model.toast).font(TravelUI.small.weight(.semibold)).foregroundColor(.white)
+                        Text(model.toast).font(TravelUI.small.weight(.semibold)).foregroundColor(ScarletTheme.bg)
                             .padding(.horizontal, 14).padding(.vertical, 8)
                             .background(Capsule().fill(TravelUI.accent.opacity(0.85)))
                     }
@@ -341,7 +341,7 @@ struct TravelView: View {
                 Button { Task { await model.syncNow() } } label: { Label("Check mail", systemImage: "arrow.clockwise") }
                     .buttonStyle(.bordered).font(TravelUI.small)
                 Button { activeSheet = .newReservation } label: { Label("Add booking", systemImage: "plus") }
-                    .buttonStyle(.borderedProminent).tint(TravelUI.accent).font(TravelUI.small.weight(.semibold))
+                    .buttonStyle(ScarletPrimaryButtonStyle()).font(TravelUI.small.weight(.semibold))
             }
             Picker("Section", selection: $model.leaf) {
                 ForEach(TravelLeaf.allCases) { Text($0.title).tag($0) }
@@ -591,7 +591,7 @@ struct TravelView: View {
                 Button { Task { await model.act("travel_checkin_request", ["id": l.id], success: "Check-in requested") } } label: {
                     Label("Check in now", systemImage: "checkmark.seal.fill").font(TravelUI.body.weight(.semibold))
                 }
-                .buttonStyle(.borderedProminent).tint(TravelUI.accent).disabled(!l.canAuto)
+                .buttonStyle(ScarletPrimaryButtonStyle()).disabled(!l.canAuto)
                 if !l.canAuto { Text("Ticket numbers aren't on file for this flight yet. Ask the Travel Desk, or use the El Al app.").font(TravelUI.small).foregroundColor(TravelUI.muted) }
             }
             Text("Seats are never changed without asking you.").font(.system(size: 13)).foregroundColor(TravelUI.muted)
@@ -629,7 +629,7 @@ struct TravelView: View {
                 HStack(spacing: 10) {
                     if let maps = mapsURL(r) {
                         Button { UIApplication.shared.open(maps) } label: { Label("Directions", systemImage: "map.fill") }
-                            .buttonStyle(.borderedProminent).tint(TravelUI.accent)
+                            .buttonStyle(ScarletPrimaryButtonStyle())
                     }
                     if !r.confirmation.isEmpty {
                         Button { UIPasteboard.general.string = r.confirmation; model.toast = "Confirmation number copied" } label: { Label("Copy number", systemImage: "doc.on.doc") }

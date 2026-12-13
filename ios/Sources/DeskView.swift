@@ -16,15 +16,14 @@ import UIKit
 /// shared grouped-dark vocabulary.
 private enum DeskUI {
     /// Pure black page background (both apps in dark mode).
-    static let background = Color.black
-    /// Grouped inset card surface — #1C1C1E.
-    static let card = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
+    static let background = ScarletTheme.bg   // redesign 2026-12-13
+    static let card = ScarletTheme.panel   // redesign 2026-12-13
     /// Row separators — #38383A.
-    static let separator = Color(red: 56 / 255, green: 56 / 255, blue: 58 / 255)
+    static let separator = Color(hex: 0x24221F)   // redesign 2026-12-13
     /// Secondary text / empty checkbox ring — #8E8E93.
-    static let gray = Color(red: 142 / 255, green: 142 / 255, blue: 147 / 255)
+    static let gray = ScarletTheme.dim   // redesign 2026-12-13
     /// Reminders accent — iOS blue #0A84FF.
-    static let blue = Color(red: 10 / 255, green: 132 / 255, blue: 255 / 255)
+    static let blue = ScarletTheme.gold   // redesign 2026-12-13
     /// Notes accent — yellow-amber #FFD60A.
     static let yellow = Color(red: 1, green: 214 / 255, blue: 10 / 255)
     /// Overdue / destructive — #FF453A.
@@ -1416,7 +1415,7 @@ struct DeskCheckbox: View {
                     .fill(DeskUI.blue)
                 Image(systemName: "checkmark")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(ScarletTheme.bg)
             } else {
                 Circle()
                     .strokeBorder(DeskUI.gray, lineWidth: 1.5)
